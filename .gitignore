@@ -1,0 +1,9 @@
+bin/
+obj/
+*.dll
+*.pdb
+*.user
+.vs/
+Directory.Build.props.user
+GameDir.props
+dist/
