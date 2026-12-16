@@ -223,6 +223,7 @@ I have coding experience, and I use AI (Anthropic's Claude) extensively when cre
 
 All of my Mind Over Magic mods work together and are designed to be changed in game through Mod Menu.
 
+- **[Storage Manager](https://github.com/Alcar-s-Mods/mom-storage-manager)** ([Nexus Mods](https://www.nexusmods.com/mindovermagic/mods/10)): name your chests, see which are full or overallocated, and manage every chest and item from one Storage window.
 - **[Schedule Fix](https://github.com/Alcar-s-Mods/mom-schedule-fix)** ([Nexus Mods](https://www.nexusmods.com/mindovermagic/mods/9)): mages stay close to home during their Sleep, Eating and Recreation blocks instead of running off to do chores.
 <!-- /shared:other-mods -->
 
