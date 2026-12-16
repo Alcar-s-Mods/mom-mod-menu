@@ -4,6 +4,7 @@ using System.Linq;
 using BepInEx;
 using BepInEx.Bootstrap;
 using BepInEx.Configuration;
+using ModMenu.Updates;
 
 namespace ModMenu.Config
 {
@@ -18,6 +19,9 @@ namespace ModMenu.Config
         public string Name => Plugin.Metadata.Name;
         public Version Version => Plugin.Metadata.Version;
 
+        /// <summary>A newer version listed by the update check, or null.</summary>
+        public AvailableUpdate Update => UpdateChecker.Find(Guid, Version);
+
         private ModConfig(PluginInfo plugin, List<EntryInfo> entries)
         {
             Plugin = plugin;
@@ -27,9 +31,8 @@ namespace ModMenu.Config
         }
 
         /// <summary>
-        /// Every loaded plugin with settings: this mod first (it sets up the tab itself), then the
-        /// rest by name. Starts watching their config files for changes. A plugin whose settings
-        /// can't be read is logged and left out.
+        /// Every loaded plugin with settings: this mod first, then the rest by name. Starts watching
+        /// their config files. A plugin whose settings can't be read is logged and left out.
         /// </summary>
         public static List<ModConfig> ReadAll()
         {
@@ -47,7 +50,7 @@ namespace ModMenu.Config
                 }
                 catch (Exception e)
                 {
-                    // One mod with odd settings must not break the menu for the others.
+                    // Skips a plugin whose settings can't be read.
                     ModMenu.Plugin.Log.LogError($"Could not read the settings of {plugin.Metadata.Name}: {e}");
                 }
             }
@@ -59,7 +62,7 @@ namespace ModMenu.Config
             ConfigFile config = plugin.Instance?.Config;
             if (config == null)
                 return null;
-            // ConfigFile is a dictionary of definition to entry (usually in the order they were bound).
+            // The plugin's entries, usually in the order they were bound.
             List<EntryInfo> entries = ((IEnumerable<KeyValuePair<ConfigDefinition, ConfigEntryBase>>)config)
                 .Select(pair => EntryInfo.Read(pair.Value))
                 .Where(e => e.Browsable)

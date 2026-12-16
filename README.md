@@ -2,6 +2,8 @@
 
 **Change your mods' settings in game: Mod Menu adds a Mods tab to the game's Settings window, so you never have to edit a `.cfg` file again.**
 
+Download: [GitHub Releases](../../releases) · [Nexus Mods](https://www.nexusmods.com/mindovermagic/mods/8)
+
 ![The Mods tab in Mind Over Magic's Settings window](docs/images/mod-menu-settings.png)
 
 ## What it does
@@ -16,6 +18,7 @@ With Mod Menu:
 - **Changes are saved straight away**, to the same `.cfg` file you would otherwise edit.
 - **Reset to defaults** for each mod, after a confirmation.
 - Settings that only take effect after a restart say "(restart required)".
+- **Update checks:** when a newer version of one of your mods is out, its entry in the Mods tab says so, with buttons that open its download page. Works for Alcar's mods and any other mod that supports it. Nothing is downloaded or installed for you.
 
 ## How to use it
 
@@ -49,7 +52,7 @@ Mod Menu doesn't add anything to your save files. You can add or remove it at an
 3. **Start the game once**, wait for the main menu, then quit. This lets BepInEx set itself up.
 <!-- /shared:install-bepinex -->
 
-4. **Install Mod Menu.** Download `ModMenu-<version>.zip` from the [Releases](../../releases) page and unzip it into your game folder. It puts the mod at `BepInEx\plugins\ModMenu\ModMenu.dll`.
+4. **Install Mod Menu.** Download `ModMenu-<version>.zip` from the [Releases](../../releases) page or from the mod's [Nexus Mods page](https://www.nexusmods.com/mindovermagic/mods/8), and unzip it into your game folder. It puts the mod at `BepInEx\plugins\ModMenu\ModMenu.dll`.
 5. **Play!** Open Settings: there is now a **Mods** tab after Misc.
 
 **To uninstall:** delete the folder `<game folder>\BepInEx\plugins\ModMenu`. Your other mods' settings stay in their `.cfg` files.
@@ -60,11 +63,12 @@ Mod Menu has its own settings, shown first in the Mods tab:
 
 **General**
 - **Layout**: how the tab lists your mods. *Mod list on the left* (default) shows one mod at a time; *One scrolling page* shows every mod's settings one after another, each with its own header, Reset to defaults and Show advanced settings.
+- **Check for updates** (on by default): each time the game starts, looks up the latest version of every installed mod that supports it (Alcar's mods, and other mods whose authors added the [one-line opt-in](#update-checks)). A mod with a newer version gets "Update available" in the mod list, and its page says "Version X is available" with **GitHub** (or **Download page**) and **Nexus Mods** buttons that open the page in your browser. See the [FAQ](#faq) for exactly what it does.
 
 **Advanced** (tick Show advanced settings to see it)
 - **Run on untested game version** (off by default): lets Mod Menu run on a game version it hasn't been tested on, at your own risk. Takes effect after restarting the game.
 
-**Without the menu:** the same settings are in `<game folder>\BepInEx\config\com.alcar.mom.modmenu.cfg` (`Layout = ModList` or `SinglePage`; `RunOnUntestedGameVersion = true` or `false`).
+**Without the menu:** the same settings are in `<game folder>\BepInEx\config\com.alcar.mom.modmenu.cfg` (`Layout = ModList` or `SinglePage`; `CheckForUpdates = true` or `false`; `RunOnUntestedGameVersion = true` or `false`).
 
 ## FAQ
 
@@ -74,8 +78,8 @@ No. Every BepInEx mod that has settings shows up. Mods that support it simply re
 **A mod's setting shows as plain text I can't change. Why?**
 That mod draws its own custom control for ConfigurationManager, which can't run inside the game's menu, or uses a type Mod Menu can't edit yet. Change it in the mod's `.cfg` file instead.
 
-**I changed a setting and nothing happened.**
-Check for "(restart required)" next to it: some settings only apply after restarting the game. Otherwise that mod may only read the setting at certain moments; see its own page.
+**What does the update check send, and how do I turn it off?**
+Nothing about you. Each time the game starts, Mod Menu reads the public release page of each installed mod that supports update checks (usually its GitHub releases; a mod author can name their own file instead) and compares the version with the one you have. It sends no ID, no list of your mods and no game details, and counts nothing. Mods that don't support it are never looked up. If a page can't be reached (for example, offline), Mod Menu shows what it found last time. To turn it off, untick **Check for updates** on Mod Menu's page, or set `CheckForUpdates = false` in its `.cfg` file.
 
 <!-- shared:reporting-a-bug -->
 ## Reporting a bug
@@ -166,10 +170,27 @@ Idle = Config.Bind("Idle", "IdleMode", IdleMode.SameArea, new ConfigDescription(
 - **Saving:** values are written through `ConfigEntryBase.BoxedValue`, so your `SettingChanged` handlers fire. If you set `SaveOnConfigSet = false`, the file is saved after each change anyway.
 - **Threads:** `SettingChanged` fires on Unity's main thread when the player changes something in the tab. Move the work to the simulation thread yourself if your handler touches simulation state.
 
+### Update checks
+Mod Menu can tell players when your mod has a newer version. Add one line to your mod (no reference to Mod Menu needed; without Mod Menu it does nothing):
+
+```csharp
+[assembly: AssemblyMetadata("ModMenu.UpdateUrl", "https://github.com/you/your-mod")]
+// Optional: a Nexus Mods button.
+[assembly: AssemblyMetadata("ModMenu.NexusUrl", "https://www.nexusmods.com/mindovermagic/mods/123")]
+```
+
+Or in your csproj: `<ItemGroup><AssemblyMetadata Include="ModMenu.UpdateUrl" Value="https://github.com/you/your-mod" /></ItemGroup>`.
+
+- **A GitHub repository** (`https://github.com/owner/repo`): Mod Menu reads its latest release (not drafts or pre-releases). Tag your releases with the version, such as `v1.2.0` or `1.2.0`; anything after `-` or `+` is ignored.
+- **Your own file** (any `https` address) containing `{ "version": "1.2.0", "url": "https://your download page" }`.
+
+The version is compared with your `BepInPlugin` version. Only `https` addresses are used, and only the version number and the links are taken from the answer. Mod Menu looks each mod up once per game launch, with one plain request.
+
 ### Code layout
 `src/ModMenu/`:
 - `Plugin.cs`: entry point, game version check, applies the patch.
-- `Settings.cs`, `ConfigurationManagerAttributes.cs`: this mod's own options (Layout, RunOnUntestedGameVersion).
+- `Settings.cs`, `ConfigurationManagerAttributes.cs`: this mod's own options (Layout, CheckForUpdates, RunOnUntestedGameVersion).
+- `Updates/UpdateChecker.cs`: the update check: reads each mod's `ModMenu.UpdateUrl`, looks it up once per launch in a coroutine and keeps the last results in `BepInEx\cache` for offline launches.
 - `VersionNotice.cs`: on-screen notice on an untested game version.
 - `Patches/SettingsMenuPatches.cs`: postfixes on `View.SettingsWindowOptions.Init` (adds the tab button and page; seven tabs share the row the game sized for six) and `Update` (shows the page when the Mods tab is selected).
 - `UI/ModsTabPage.cs`: the tab page in either layout. It is built when the tab opens, then refreshes only the rows whose setting changed.
@@ -202,7 +223,7 @@ I have coding experience, and I use AI (Anthropic's Claude) extensively when cre
 
 All of my Mind Over Magic mods work together and are designed to be changed in game through Mod Menu.
 
-- **[Schedule Fix](https://github.com/Alcar-s-Mods/mom-schedule-fix)**: mages stay close to home during their Sleep, Eating and Recreation blocks instead of running off to do chores.
+- **[Schedule Fix](https://github.com/Alcar-s-Mods/mom-schedule-fix)** ([Nexus Mods](https://www.nexusmods.com/mindovermagic/mods/9)): mages stay close to home during their Sleep, Eating and Recreation blocks instead of running off to do chores.
 <!-- /shared:other-mods -->
 
 <!-- shared:credits-license -->

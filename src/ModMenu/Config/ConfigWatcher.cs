@@ -5,9 +5,8 @@ using BepInEx.Configuration;
 namespace ModMenu.Config
 {
     /// <summary>
-    /// Listens to SettingChanged on every config file the Mods tab has shown and remembers which
-    /// entries changed. Plugins may change settings from any thread, so the page collects the
-    /// changes on the main thread with <see cref="Drain"/> instead of touching widgets here.
+    /// Records which entries changed in every config file the Mods tab has shown, for the page to
+    /// collect on the main thread with <see cref="Drain"/>.
     /// </summary>
     internal static class ConfigWatcher
     {
@@ -48,6 +47,15 @@ namespace ModMenu.Config
             {
                 Buffer.Clear();
             }
+        }
+
+        /// <summary>Stops listening to every file (the mod is being unloaded).</summary>
+        public static void UnwatchAll()
+        {
+            foreach (ConfigFile file in Watched)
+                file.SettingChanged -= OnSettingChanged;
+            Watched.Clear();
+            Clear();
         }
 
         /// <summary>Forgets pending changes (the page is about to rebuild from current values).</summary>

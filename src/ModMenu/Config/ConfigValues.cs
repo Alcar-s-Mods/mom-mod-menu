@@ -13,8 +13,7 @@ namespace ModMenu.Config
     internal static class ConfigValues
     {
         /// <summary>
-        /// Writes a value through BoxedValue, so the plugin's SettingChanged fires and BepInEx saves
-        /// the .cfg (or saves it here if the plugin turned SaveOnConfigSet off).
+        /// Writes a value through BoxedValue and saves the .cfg if the plugin turned SaveOnConfigSet off.
         /// </summary>
         public static bool TrySet(ConfigEntryBase entry, object value)
         {
@@ -45,7 +44,7 @@ namespace ModMenu.Config
             }
             catch (Exception)
             {
-                // A plugin's ObjToStr or an odd type failed: plain ToString still says something useful.
+                // Falls back to ToString when the plugin's ObjToStr fails.
                 return value?.ToString() ?? "";
             }
         }
@@ -55,8 +54,8 @@ namespace ModMenu.Config
             new Dictionary<Type, Dictionary<object, string>>();
 
         /// <summary>
-        /// A dropdown choice. Enum values show their [Description] attribute when present (as
-        /// ConfigurationManager does), otherwise the name as words ("GameDefault" -> "Game default").
+        /// A dropdown choice: an enum value's [Description] if it has one, otherwise its name as
+        /// words ("GameDefault" -> "Game default").
         /// </summary>
         public static string FormatChoice(EntryInfo info, object value)
         {

@@ -1,9 +1,8 @@
 namespace ModMenu
 {
     /// <summary>
-    /// Display hints for this mod's own settings, following the BepInEx ConfigurationManager
-    /// convention (the Mods tab reads any class with this name by reflection). Only the fields this
-    /// mod uses are declared.
+    /// Display hints for this mod's own settings (BepInEx ConfigurationManager convention), with
+    /// only the fields this mod uses.
     /// </summary>
 #pragma warning disable 0649 // assigned through object initialisers, read via reflection
     internal sealed class ConfigurationManagerAttributes

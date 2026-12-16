@@ -4,9 +4,8 @@ using UnityEngine;
 namespace ModMenu.UI
 {
     /// <summary>
-    /// Keeps a scroll list's distance from the top while its content changes, so the view doesn't
-    /// jump. The content's new height is only known once the game lays it out, so the position is
-    /// applied again right after each layout (before the frame is drawn) for a few frames.
+    /// Keeps a scroll list's distance from the top while its content changes, applying it again
+    /// after each layout for a few frames.
     /// </summary>
     internal sealed class ScrollAnchor
     {
@@ -19,7 +18,6 @@ namespace ModMenu.UI
         public ScrollAnchor(ScrollWidget scroll)
         {
             _scroll = scroll;
-            // The content widget belongs to the page, so this handler goes with it.
             scroll.ContentWidget.AddOnLayoutCompleted(_ =>
             {
                 if (_framesLeft > 0)

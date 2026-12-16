@@ -17,6 +17,7 @@ namespace ModMenu
     internal static class Settings
     {
         public static ConfigEntry<ModListLayout> Layout;
+        public static ConfigEntry<bool> CheckForUpdates;
         public static ConfigEntry<bool> RunOnUntestedGameVersion;
         public static ConfigEntry<string> DismissedVersionWarning;
 
@@ -33,6 +34,21 @@ namespace ModMenu
                         Description = "Choose how this tab lists mods: a list of mods on the left, " +
                                       "or every mod on one scrolling page.",
                         Order = 10,
+                    }));
+
+            CheckForUpdates = config.Bind("General", "CheckForUpdates", true,
+                new ConfigDescription(
+                    "Each time the game starts, look up the latest version of every installed mod that supports " +
+                    "update checks (Alcar's mods, and any mod that names its GitHub page or update file for Mod Menu), " +
+                    "and mark the ones with a newer version in the Mods tab. Only those public pages are read; " +
+                    "nothing about you, your game or your other mods is sent, and nothing is installed. " +
+                    "Set to false to never check.",
+                    null, new ConfigurationManagerAttributes
+                    {
+                        DispName = "Check for updates",
+                        Description = "Each time the game starts, look up whether your mods have newer versions " +
+                                      "and show them here. Nothing about you or your game is sent, and nothing is installed.",
+                        Order = 0,
                     }));
 
             RunOnUntestedGameVersion = config.Bind("General", "RunOnUntestedGameVersion", false,

@@ -4,6 +4,7 @@ using System.Linq;
 using BepInEx.Configuration;
 using KleiWidgets;
 using ModMenu.Config;
+using ModMenu.Updates;
 using UnityEngine;
 using View;
 using static ModMenu.UI.UiStyle;
@@ -11,10 +12,10 @@ using static ModMenu.UI.UiStyle;
 namespace ModMenu.UI
 {
     /// <summary>
-    /// The "Mods" tab page, in one of two layouts (Mod Menu' own Layout option): a list of
-    /// mods on the left with the picked mod's <see cref="ModSection"/> on the right, or every mod's
-    /// section on one scrolling page. Built when the tab is opened, not every frame; afterwards
-    /// only rows whose setting changed are refreshed.
+    /// The "Mods" tab page, in one of two layouts (Mod Menu's Layout option): a list of mods on
+    /// the left with the picked mod's <see cref="ModSection"/> on the right, or every mod's section
+    /// on one scrolling page. Built when the tab is opened; afterwards only rows whose setting
+    /// changed are refreshed.
     /// </summary>
     internal sealed class ModsTabPage : ContainerWidget
     {
@@ -42,7 +43,7 @@ namespace ModMenu.UI
             new Dictionary<ConfigEntryBase, (EntryRow, ModSection)>();
         private readonly List<EntryRow> _tickingRows = new List<EntryRow>();
 
-        // Reused every frame so the per-frame update allocates nothing.
+        // Reused every frame.
         private readonly HashSet<ModSection> _changedSections = new HashSet<ModSection>();
         private readonly Action<ConfigEntryBase> _onSettingChanged;
 
@@ -50,6 +51,7 @@ namespace ModMenu.UI
         private bool _rebuildRequested;
         private KeybindCapture _capture;
         private int _lastShownFrame = -10;
+        private int _updateRevision;
 
         public ModsTabPage()
         {
@@ -91,9 +93,8 @@ namespace ModMenu.UI
         private static bool SinglePage => Settings.Layout.Value == ModListLayout.SinglePage;
 
         /// <summary>
-        /// Called every frame the options page updates. The game stops updating it while the
-        /// Settings window is closed, so a gap of more than one frame means it was opened again,
-        /// and the page is rebuilt from the current values.
+        /// Called every frame the options page updates. Rebuilds the page from the current values
+        /// when it is shown again after a gap of more than one frame (the window was reopened).
         /// </summary>
         public void Show(bool show)
         {
@@ -126,7 +127,7 @@ namespace ModMenu.UI
             _settingsAnchor.Tick();
 
             ConfigWatcher.Drain(_onSettingChanged);
-            if (_rebuildRequested)
+            if (_rebuildRequested || _updateRevision != UpdateChecker.Revision)
             {
                 Rebuild();
                 return;
@@ -135,7 +136,7 @@ namespace ModMenu.UI
                 section.RefreshResetButton();
             _changedSections.Clear();
 
-            // Backwards, so a row that fails (and stops ticking) can be removed on the way.
+            // Backwards: rows that stop ticking are removed on the way.
             for (int i = _tickingRows.Count - 1; i >= 0; i--)
             {
                 EntryRow row = _tickingRows[i];
@@ -149,7 +150,7 @@ namespace ModMenu.UI
 
         private void OnSettingChanged(ConfigEntryBase entry)
         {
-            // A new layout is applied here, a frame after the dropdown that chose it.
+            // Applies a new layout one frame after the dropdown chose it.
             if (entry == Settings.Layout)
                 _rebuildRequested = true;
             if (_rows.TryGetValue(entry, out (EntryRow Row, ModSection Section) found))
@@ -196,6 +197,7 @@ namespace ModMenu.UI
         private void Rebuild()
         {
             _rebuildRequested = false;
+            _updateRevision = UpdateChecker.Revision;
             ConfigWatcher.Clear();
             ConfigWatcher.Watch(Settings.Layout.ConfigFile);
             _mods = ModConfig.ReadAll();
@@ -220,7 +222,10 @@ namespace ModMenu.UI
                 return;
             foreach (ModConfig mod in _mods)
             {
-                _modList.AddChild(new ImageTextButtonWidget(mod.Name, UIGameStyles.MediumTextButton))
+                string label = mod.Update == null
+                    ? mod.Name
+                    : $"{mod.Name}\n<size=70%><color={UpdateColorHex}>Update available</color></size>";
+                _modList.AddChild(new ImageTextButtonWidget(label, UIGameStyles.MediumTextButton))
                     .SetName("modButton")
                     .StretchX()
                     .SetHeight(ModButtonHeight)

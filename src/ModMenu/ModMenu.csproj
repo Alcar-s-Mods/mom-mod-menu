@@ -6,20 +6,26 @@
     <RootNamespace>ModMenu</RootNamespace>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Deterministic>true</Deterministic>
-    <!-- Keep local folder paths out of the DLL (the debug info otherwise embeds the build path). -->
+    <!-- Keeps local folder paths out of the DLL. -->
     <PathMap>$(MSBuildProjectDirectory)=ModMenu</PathMap>
-    <!-- Game DLLs reference mscorlib 4.0; ignore the facade conflict warnings. -->
+    <!-- Ignores the mscorlib facade conflict warnings from the game DLLs. -->
     <NoWarn>$(NoWarn);MSB3277</NoWarn>
   </PropertyGroup>
 
-  <!-- AI disclosure in the DLL's metadata (also stated in the README). -->
+  <!-- AI disclosure in the DLL's metadata. -->
   <ItemGroup>
     <AssemblyMetadata Include="AI_Assisted_Creation" Value="Code written with AI assistance, reviewed and tested by the author" />
     <AssemblyMetadata Include="AI_Model_Vendor" Value="Anthropic (Claude)" />
+  </ItemGroup>
+
+  <!-- Where Mod Menu's update check finds this mod's releases. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="ModMenu.UpdateUrl" Value="https://github.com/Alcar-s-Mods/mom-mod-menu" />
+    <AssemblyMetadata Include="ModMenu.NexusUrl" Value="https://www.nexusmods.com/mindovermagic/mods/8" />
   </ItemGroup>
 
   <!-- Path to the game install. Override on the command line (-p:GameDir=...) or in a
@@ -30,8 +36,12 @@
     <ManagedDir>$(GameDir)\mindovermagic_Data\Managed</ManagedDir>
     <BepInExCore>$(GameDir)\BepInEx\core</BepInExCore>
     <PluginDir>$(GameDir)\BepInEx\plugins\ModMenu</PluginDir>
-    <!-- A plain build never writes into the game folder; pass -p:CopyToGame=true to install the DLL. -->
+    <!-- -p:CopyToGame=true installs the DLL into the game folder. -->
     <CopyToGame Condition="'$(CopyToGame)' == ''">false</CopyToGame>
+    <!-- Development only: -p:DeployScripts=true copies a Debug build to BepInEx\scripts for
+         ScriptEngine hot reload. -->
+    <DeployScripts Condition="'$(DeployScripts)' == ''">false</DeployScripts>
+    <ScriptsDir>$(GameDir)\BepInEx\scripts</ScriptsDir>
   </PropertyGroup>
 
   <ItemGroup>
@@ -52,11 +62,12 @@
     <Reference Include="UnityEngine.IMGUIModule"><HintPath>$(ManagedDir)\UnityEngine.IMGUIModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.InputLegacyModule"><HintPath>$(ManagedDir)\UnityEngine.InputLegacyModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UI"><HintPath>$(ManagedDir)\UnityEngine.UI.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="UnityEngine.UnityWebRequestModule"><HintPath>$(ManagedDir)\UnityEngine.UnityWebRequestModule.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Newtonsoft.Json"><HintPath>$(ManagedDir)\Newtonsoft.Json.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.UIModule"><HintPath>$(ManagedDir)\UnityEngine.UIModule.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 
-  <!-- Single source for the mod version: BepInPlugin needs a compile-time constant, so the
-       <Version> above is written into a generated BuildInfo class before compiling. -->
+  <!-- Writes <Version> into a generated BuildInfo class before compiling. -->
   <Target Name="GenerateBuildInfo" BeforeTargets="CoreCompile">
     <PropertyGroup>
       <BuildInfoFile>$(IntermediateOutputPath)BuildInfo.g.cs</BuildInfoFile>
@@ -73,6 +84,15 @@
     <MakeDir Directories="$(PluginDir)" />
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PluginDir)" />
     <Message Importance="high" Text="ModMenu copied to $(PluginDir)" />
+  </Target>
+
+  <Target Name="DeployToScripts" AfterTargets="Build"
+          Condition="'$(DeployScripts)' == 'true' And '$(Configuration)' == 'Debug' And Exists('$(GameDir)\BepInEx')">
+    <MakeDir Directories="$(ScriptsDir)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ScriptsDir)" />
+    <Warning Condition="Exists('$(PluginDir)\ModMenu.dll')"
+             Text="$(PluginDir)\ModMenu.dll also exists: remove it while hot reloading, or two copies of Mod Menu load." />
+    <Message Importance="high" Text="ModMenu (Debug) copied to $(ScriptsDir); press F6 in game to reload." />
   </Target>
 
 </Project>

@@ -3,10 +3,8 @@ using UnityEngine;
 namespace ModMenu
 {
     /// <summary>
-    /// A small on-screen notice shown when the game version is not one the mod was tested on.
-    /// Drawn with Unity's IMGUI from our own object instead of the game's UI classes, so it keeps
-    /// working after the game changes. Dismissing it is remembered per game version, so players see
-    /// it once for each new game version instead of on every launch.
+    /// A small IMGUI notice shown when the game version is not one the mod was tested on.
+    /// Dismissing it is remembered per game version.
     /// </summary>
     internal class VersionNotice : MonoBehaviour
     {
@@ -25,16 +23,27 @@ namespace ModMenu
         private GUIStyle _textStyle;
         private Texture2D _backgroundTexture;
 
+        private static GameObject _host;
+
         public static void ShowIfNeeded(string gameVersion, string message)
         {
             if (Settings.DismissedVersionWarning.Value == gameVersion)
                 return;
 
-            var host = new GameObject("ModMenu.VersionNotice") { hideFlags = HideFlags.HideAndDontSave };
+            Hide();
+            var host = _host = new GameObject("ModMenu.VersionNotice") { hideFlags = HideFlags.HideAndDontSave };
             DontDestroyOnLoad(host);
             var notice = host.AddComponent<VersionNotice>();
             notice._gameVersion = gameVersion;
             notice._message = new GUIContent(message);
+        }
+
+        /// <summary>Removes the notice, if it is showing.</summary>
+        public static void Hide()
+        {
+            if (_host != null)
+                Destroy(_host);
+            _host = null;
         }
 
         private void OnGUI()
@@ -59,7 +68,7 @@ namespace ModMenu
             }
         }
 
-        // GUI.skin is only valid inside OnGUI, so the styles are built on the first call.
+        // Builds the styles on the first OnGUI call.
         private void CreateStyles()
         {
             _backgroundTexture = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };

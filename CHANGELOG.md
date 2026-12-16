@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0
+
+For Mind Over Magic v1.0.546.
+
+- **Check for updates** (new setting, on by default): each time the game starts, Mod Menu looks up the latest version of every installed mod that supports it. A mod with a newer version shows "Update available" in the mod list, and its page shows the new version with buttons to its download page and Nexus Mods page. Only the mods' public release pages are read; nothing about you or your game is sent. Untick the setting to turn it off.
+- **For modders:** one line in your mod (`AssemblyMetadata("ModMenu.UpdateUrl", ...)`, no dependency on Mod Menu) turns on update checks for it, from your GitHub releases or your own file. See "Update checks" in the README.
+
 ## 1.0.0 (first release)
 
 For Mind Over Magic v1.0.546.

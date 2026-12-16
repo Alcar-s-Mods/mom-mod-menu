@@ -4,6 +4,8 @@ using System.Linq;
 using BepInEx.Configuration;
 using KleiWidgets;
 using ModMenu.Config;
+using ModMenu.Updates;
+using UnityEngine;
 using View;
 using static ModMenu.UI.UiStyle;
 
@@ -12,13 +14,14 @@ namespace ModMenu.UI
     /// <summary>
     /// One mod's part of the Mods tab: a name header with Reset to defaults, the Show advanced
     /// settings box (only for mods that have advanced settings), then its settings by category.
-    /// Advanced rows are built once and only hidden or shown, so the box never rebuilds the page.
+    /// Advanced rows are hidden or shown, not rebuilt.
     /// </summary>
     internal sealed class ModSection
     {
         private const float HeaderHeight = 80f;
         private const float ResetButtonHeight = 70f;
         private const float ResetButtonReserve = 520f; // header width kept free for the button
+        private const float UpdateRowHeight = 70f;
 
         private readonly ImageTextButtonWidget _resetAll;
         private readonly List<Widget> _advancedOnly = new List<Widget>();
@@ -36,6 +39,9 @@ namespace ModMenu.UI
         {
             Mod = mod;
             _resetAll = AddHeader(parent);
+            AvailableUpdate update = mod.Update;
+            if (update != null)
+                AddUpdateRow(parent, update);
             if (mod.HasAdvanced)
             {
                 SettingsWindowOptions.CreateLabeledWidget(parent, "Show advanced settings",
@@ -72,8 +78,36 @@ namespace ModMenu.UI
             return reset;
         }
 
-        // Categories keep the order their first setting was bound in; settings inside a category
-        // go by Order (higher first, the ConfigurationManager rule), then by name.
+        // "Version 1.1.0 is available" with a button for each page that has the download.
+        private static void AddUpdateRow(Widget parent, AvailableUpdate update)
+        {
+            HorizontalLayoutContainer row = parent.AddChild(new HorizontalLayoutContainer(Widget.Alignment.MiddleLeft, 30f))
+                .SetName("updateRow").StretchX(NoteIndent, 0f).SetHeight(UpdateRowHeight);
+            row.AddChild(new LabelWidget($"<color={UpdateColorHex}>Version {update.Version.ToString(3)} is available</color>", UIGameStyles.LargeLabel))
+                .SetName("updateText")
+                .SetFontSize(SmallFontSize)
+                .SetAutofit(Widget.Axis.Horizontal)
+                .StretchY();
+            bool github = update.PageUrl?.StartsWith("https://github.com/", StringComparison.OrdinalIgnoreCase) == true;
+            AddLinkButton(row, github ? "GitHub" : "Download page", update.PageUrl);
+            AddLinkButton(row, "Nexus Mods", update.NexusUrl);
+        }
+
+        private static void AddLinkButton(Widget row, string text, string url)
+        {
+            if (url == null)
+                return;
+            row.AddChild(new ImageTextButtonWidget(text, UIGameStyles.MediumTextButton))
+                .SetName("updateLink")
+                .SetHeight(UpdateRowHeight - 10f)
+                .SetMargins(40f, 0f)
+                .SetAutofit(Widget.Axis.Horizontal)
+                .SetTooltip($"Open {url} in your browser.")
+                .AddOnClick(_ => Application.OpenURL(url));
+        }
+
+        // Categories in the order their first setting was bound; settings inside a category by
+        // Order (higher first), then by name.
         private void AddRows(Widget parent, ModsTabPage page)
         {
             foreach (IGrouping<string, EntryInfo> category in Mod.Entries.GroupBy(e => e.Category))
@@ -121,7 +155,7 @@ namespace ModMenu.UI
 
         private void ConfirmResetAll()
         {
-            // The game's own OK/Cancel dialog; reset straight away if it is missing.
+            // The game's own OK/Cancel dialog; resets straight away if it is missing.
             if (UIManager.Instance.GetRootScreenWidget<PopupScreen2>() == null)
             {
                 ResetAll();
@@ -138,7 +172,7 @@ namespace ModMenu.UI
 
         private void ResetAll()
         {
-            // The page may have been rebuilt while the dialog was open.
+            // Skipped if the page was rebuilt while the dialog was open.
             if (!IsAlive)
                 return;
             foreach (EntryRow row in ResettableRows().ToList())

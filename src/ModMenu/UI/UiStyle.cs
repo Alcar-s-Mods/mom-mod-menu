@@ -4,14 +4,14 @@ using View;
 namespace ModMenu.UI
 {
     /// <summary>
-    /// Colours and sizes shared by the Mods tab, in the Settings window's units (its canvas is 2160
-    /// tall). A settings row is about 1570 wide beside the mod list: label, control, slider
-    /// number, restart note.
+    /// Colours and sizes shared by the Mods tab, in the Settings window's units (a 2160-tall
+    /// canvas).
     /// </summary>
     internal static class UiStyle
     {
         public const uint TextColor = 0xF8FFB2;    // the game's label colour
         public const uint DimTextColor = 0xA4A577; // the game's secondary text colour
+        public const string UpdateColorHex = "#8FD18A"; // "Update available" marks
 
         public const float LabelWidth = 600f;
         public const float LabelFontSize = 46f;
@@ -26,9 +26,7 @@ namespace ModMenu.UI
         public const float NoteIndent = 100f;
 
         /// <summary>
-        /// Puts a widget <paramref name="left"/> units from its parent's left edge with a fixed
-        /// width. Left() anchors to the left edge (so SetWidth sets a real width), but its offset
-        /// depends on the current width, so it is applied again once the width is set.
+        /// Puts a widget <paramref name="left"/> units from its parent's left edge with a fixed width.
         /// </summary>
         public static T PlaceAt<T>(this T widget, float left, float width) where T : Widget
         {

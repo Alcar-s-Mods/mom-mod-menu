@@ -7,9 +7,8 @@ using BepInEx.Configuration;
 namespace ModMenu.Config
 {
     /// <summary>
-    /// How one config entry should be shown: its config values merged with the display hints a
-    /// plugin attached as a ConfigurationManagerAttributes tag. Plugins copy that class into their
-    /// own assembly, so it is found by type name and read by reflection; no reference needed.
+    /// How one config entry is shown: its config values merged with the plugin's
+    /// ConfigurationManagerAttributes tag, which is found by type name and read by reflection.
     /// </summary>
     internal sealed class EntryInfo
     {
@@ -42,7 +41,7 @@ namespace ModMenu.Config
             var info = new EntryInfo
             {
                 Entry = entry,
-                // Readable defaults; DispName and Category from the plugin replace them as written.
+                // Readable defaults, replaced by the plugin's DispName and Category.
                 Name = ConfigValues.Readable(entry.Definition.Key),
                 Category = ConfigValues.Readable(entry.Definition.Section),
                 Description = entry.Description?.Description ?? "",
@@ -57,7 +56,7 @@ namespace ModMenu.Config
                     case null:
                         break;
                     case string text:
-                        // Plain string tags some plugins use instead of the attributes class.
+                        // Plain string tags.
                         if (text == "Advanced")
                             info.IsAdvanced = true;
                         else if (MentionsRestart(text))
@@ -72,7 +71,7 @@ namespace ModMenu.Config
                 }
             }
 
-            // Plugins rarely flag restarts formally; their descriptions usually say so.
+            // A description that mentions a restart marks the entry as needing one.
             if (MentionsRestart(info.Description) || MentionsRestart(cfgText))
                 info.RestartRequired = true;
             return info;
@@ -93,7 +92,7 @@ namespace ModMenu.Config
             if (Get(tag, "Order") is int order) Order = order;
             if (Get(tag, "Category") is string category && category.Length > 0) Category = category;
             if (Get(tag, "DispName") is string dispName && dispName.Length > 0) Name = dispName;
-            // In-game tooltip wording ("Tick to ..."); the ConfigDescription text stays the .cfg wording.
+            // The in-game tooltip text.
             if (Get(tag, "Description") is string description && description.Length > 0) Description = description;
             if (Get(tag, "DefaultValue") is object defaultValue) DefaultValue = defaultValue;
             if (Get(tag, "CustomDrawer") != null) HasCustomDrawer = true;

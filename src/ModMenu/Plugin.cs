@@ -2,7 +2,9 @@ using System;
 using BepInEx;
 using BepInEx.Logging;
 using HarmonyLib;
+using ModMenu.Config;
 using ModMenu.Patches;
+using ModMenu.Updates;
 
 namespace ModMenu
 {
@@ -24,12 +26,12 @@ namespace ModMenu
 
         /// <summary>
         /// Game versions (Unity Application.version) the patches have been checked against.
-        /// Add a version here after testing it, then release a new build of the mod.
         /// </summary>
         private static readonly string[] TestedGameVersions = { "v1.0.546-1462-fnf-steam" };
 
         internal static ManualLogSource Log;
         private Harmony _harmony;
+        private bool _quitting;
 
         private void Awake()
         {
@@ -43,25 +45,53 @@ namespace ModMenu
             {
                 _harmony.CreateClassProcessor(typeof(SettingsMenuPatches)).Patch();
                 Log.LogInfo($"{Name} {Version}: Mods tab added to the Settings window.");
+                Settings.CheckForUpdates.SettingChanged += OnCheckForUpdatesChanged;
+                UpdateChecker.StartIfEnabled(this);
+                // Attaches to a Settings window that is already open.
+                SettingsMenuPatches.AttachToOpenWindow();
             }
             catch (Exception e)
             {
-                // Harmony patches a class's methods one by one; undo any that did apply so the
-                // game's menu is left exactly as it was.
+                // Removes any patches that did apply.
                 _harmony.UnpatchSelf();
                 Log.LogError($"{Name} could not patch the Settings window and is disabled. " +
                              $"The game has probably changed. {e.GetBaseException().Message}");
             }
         }
 
-        private void OnDestroy()
+        // Starts the check when turned on; hides its results when turned off.
+        private void OnCheckForUpdatesChanged(object sender, EventArgs args)
         {
-            _harmony?.UnpatchSelf();
+            if (Settings.CheckForUpdates.Value)
+                UpdateChecker.StartIfEnabled(this);
+            UpdateChecker.MarkChanged();
+        }
+
+        private void OnApplicationQuit()
+        {
+            _quitting = true;
         }
 
         /// <summary>
-        /// The mod stays off on a game version it has not been tested on, unless the player opts in
-        /// with Settings.RunOnUntestedGameVersion.
+        /// Removes everything the mod added (hot reload). At game exit only the patches are removed.
+        /// </summary>
+        private void OnDestroy()
+        {
+            _harmony?.UnpatchSelf();
+            if (_quitting)
+                return;
+            if (Settings.CheckForUpdates != null)
+                Settings.CheckForUpdates.SettingChanged -= OnCheckForUpdatesChanged;
+            SettingsMenuPatches.DetachAll();
+            ConfigWatcher.UnwatchAll();
+            UpdateChecker.Reset();
+            VersionNotice.Hide();
+            Log.LogInfo($"{Name} unloaded.");
+        }
+
+        /// <summary>
+        /// True if the game version is tested, or the player opted in with
+        /// Settings.RunOnUntestedGameVersion.
         /// </summary>
         private static bool GameVersionAllowed()
         {

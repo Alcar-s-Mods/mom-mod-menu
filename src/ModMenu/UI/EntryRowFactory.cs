@@ -10,8 +10,7 @@ using static ModMenu.UI.UiStyle;
 namespace ModMenu.UI
 {
     /// <summary>
-    /// Builds a row for one config entry from the game's own widgets and row builders, so the row
-    /// looks like the built-in settings.
+    /// Builds a row for one config entry from the game's own widgets and row builders.
     /// </summary>
     internal static class EntryRowFactory
     {
@@ -19,8 +18,7 @@ namespace ModMenu.UI
         private const float NoteWidth = 300f;
         private const float SliderLabelGap = 8f;
 
-        // Integer ranges wider than this use the float slider: the game's integer slider walks
-        // every divisor of the range each frame and draws a tick per step.
+        // Integer ranges wider than this use the float slider.
         private const int MaxIntegerSliderSpan = 100;
 
         private static readonly HashSet<Type> WholeNumberTypes =
@@ -76,7 +74,7 @@ namespace ModMenu.UI
             return widget;
         }
 
-        // A labelled row from the game's own builder, with an auto-sizing label so long names fit.
+        // A labelled row from the game's own builder, with an auto-sizing label.
         private static T Labeled<T>(Widget parent, EntryInfo info, T control) where T : Widget
         {
             T widget = SettingsWindowOptions.CreateLabeledWidget(parent, info.Name, control, LabelWidth, LabelFontSize);
@@ -150,7 +148,7 @@ namespace ModMenu.UI
             slider.PlaceAt(0f, total);
             slider.LabelWidget.SetFontSize(MinLabelFontSize, LabelFontSize);
 
-            // The game's slider only moves its handle when told to.
+            // Moves the slider's handle as it is dragged.
             slider.AddOnValueChanged((_, value) => slider.SetValue(value));
             slider.AddOnValueChangeCompleted((_, value) =>
             {
@@ -244,7 +242,7 @@ namespace ModMenu.UI
             note.Left(NoteLeft);
         }
 
-        // AcceptableValueRange<T> is generic, so its bounds are read by reflection.
+        // AcceptableValueRange<T> bounds, read by reflection.
         private static bool TryGetRange(AcceptableValueBase acceptable, out double min, out double max)
         {
             min = max = 0;

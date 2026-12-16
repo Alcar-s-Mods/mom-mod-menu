@@ -8,8 +8,7 @@ namespace ModMenu.UI
 {
     /// <summary>
     /// Waits for the next key press after a binding button was clicked and turns it into a
-    /// KeyboardShortcut, with any modifier keys held at that moment. Escape is left to the page's
-    /// escape handler (it cancels); Backspace clears the binding.
+    /// KeyboardShortcut with the modifier keys held. Backspace clears the binding.
     /// </summary>
     internal sealed class KeybindCapture
     {
@@ -21,8 +20,8 @@ namespace ModMenu.UI
             KeyCode.LeftAlt, KeyCode.RightAlt, KeyCode.AltGr,
         };
 
-        // Keys that can be a shortcut's main key: everything except modifiers, Escape (cancel),
-        // the left and right mouse buttons (used to click the menu) and controller buttons.
+        // Keys that can be a shortcut's main key: all but modifiers, Escape, the left and right
+        // mouse buttons and controller buttons.
         private static readonly KeyCode[] MainKeys = ((KeyCode[])Enum.GetValues(typeof(KeyCode)))
             .Distinct()
             .Where(k => k != KeyCode.None && k != KeyCode.Escape && k != KeyCode.Mouse0 && k != KeyCode.Mouse1
